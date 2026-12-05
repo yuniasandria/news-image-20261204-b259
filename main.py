@@ -480,10 +480,32 @@ def main():
     variant = os.environ.get("LAYOUT", "a")
     if variant not in ("a", "b"):
         variant = "a"
-    out = os.environ.get("ENTRY_OUT") or "news-image-20261204.png"
+    name = "news-image-20261204.png"
+    candidates = []
+    entry_out = os.environ.get("ENTRY_OUT")
+    if entry_out:
+        candidates.append(entry_out)
+    makefun_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if makefun_dir:
+        candidates.append(os.path.join(makefun_dir, name))
+    candidates.append(name)
+    candidates.append(os.path.join("/tmp", name))
     cv = render(variant)
-    write_png(cv, out)
-    print("wrote %s (%dx%d) variant %s" % (out, W, H, variant))
+    for out in candidates:
+        parent = os.path.dirname(out)
+        if parent:
+            try:
+                os.makedirs(parent, exist_ok=True)
+            except OSError:
+                pass
+        try:
+            write_png(cv, out)
+        except OSError:
+            continue
+        print("wrote %s (%dx%d) variant %s" % (out, W, H, variant))
+        return
+    print("error: could not write output to any candidate path")
+    raise SystemExit(1)
 
 
 if __name__ == "__main__":
