@@ -485,13 +485,25 @@ def main():
     entry_out = os.environ.get("ENTRY_OUT")
     if entry_out:
         candidates.append(entry_out)
+    candidates.append("/output/entry.png")
     makefun_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
     if makefun_dir:
+        candidates.append(os.path.join(makefun_dir, "entry.png"))
         candidates.append(os.path.join(makefun_dir, name))
+    candidates.append("entry.png")
     candidates.append(name)
+    candidates.append(os.path.join("/tmp", "entry.png"))
     candidates.append(os.path.join("/tmp", name))
+    # dedup preserving order
+    seen = set()
+    deduped = []
+    for path in candidates:
+        if path not in seen:
+            seen.add(path)
+            deduped.append(path)
     cv = render(variant)
-    for out in candidates:
+    wrote_any = False
+    for out in deduped:
         parent = os.path.dirname(out)
         if parent:
             try:
@@ -502,10 +514,11 @@ def main():
             write_png(cv, out)
         except OSError:
             continue
+        wrote_any = True
         print("wrote %s (%dx%d) variant %s" % (out, W, H, variant))
-        return
-    print("error: could not write output to any candidate path")
-    raise SystemExit(1)
+    if not wrote_any:
+        print("error: could not write output to any candidate path")
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
